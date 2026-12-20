@@ -1,0 +1,19 @@
+1085 met4/met5 shapes, 23981 via4 cuts; VDD cluster 2, VSS cluster 1
+
+VDD: 542 rects, 148 straps, 5 sources, 12668 nodes
+  at 0.30 A: max drop 167.1 mV, mean 98.4 mV, EM 0.56 of limit, via4 0.45 mA/cut (0.18 of limit)
+  source currents (mA): 128 40 0 90 42
+  I_max by IR drop <= 100 mV: 0.18 A
+  I_max by pad port budget 163 mA/port: 0.38 A
+  I_max by metal EM (met4/met5 DC limit): 0.54 A
+  I_max by via4 EM (2.49 mA/cut): 1.65 A
+  => VDD carries 0.18 A, limited by: IR drop <= 100 mV
+
+VSS: 543 rects, 148 straps, 2 sources, 12716 nodes
+  at 0.30 A: max drop 167.3 mV, mean 127.8 mV, EM 0.71 of limit, via4 1.48 mA/cut (0.59 of limit)
+  source currents (mA): 147 153
+  I_max by IR drop <= 100 mV: 0.18 A
+  I_max by pad port budget 163 mA/port: 0.32 A
+  I_max by metal EM (met4/met5 DC limit): 0.42 A
+  I_max by via4 EM (2.49 mA/cut): 0.51 A
+  => VSS carries 0.18 A, limited by: IR drop <= 100 mV

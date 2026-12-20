@@ -1,0 +1,8 @@
+netlist sha256 verilog/gl/double_wide_openframe_project_wrapper.v 25b2c7b057cd1a60578592c4f9968f3550d40db5cedc45d210f75be7d4c3ea42
+netlist sha256 verilog/gl/sa_wrap_west.v d28ffad643f106d6aa27811c10d830c2a46774f60591a993ba80987604eb47f5
+netlist sha256 verilog/gl/sa_wrap_north.v d237997f2ff6119775872107fcf16e8dd23bb568ba7e9520d95381009709b0e8
+netlist sha256 verilog/gl/sa_wrap_south.v c63075b43d52b8f002470c01486c27a8d119f35749e1e9c142c99b570f944bca
+PADS PASSED
+tb_chip_pads.v:21: $finish called at 10000 (1ps)
+PASSED
+tb_sa_wrap.v:63: $finish called at 541750000 (1ps)

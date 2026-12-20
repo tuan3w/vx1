@@ -1,0 +1,106 @@
+ gpio |   in   |   out  | analog |  oeb min/sim/max  | Configuration (dm[2:0] vtrip slow analog[pol,sel,en] ib input_dis holdover)
+   0  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   1  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   2  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   3  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   4  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   5  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   6  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   7  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   8  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+   9  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  10  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  11  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  12  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  13  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  14  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  15  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  16  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  17  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  18  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  19  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  20  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  21  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  22  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  23  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  24  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  25  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  26  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  27  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  28  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  29  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  30  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  31  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  32  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  33  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  34  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  35  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  36  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  37  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  38  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  39  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  40  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  41  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  42  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  43  |      4 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  44  |      6 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  45  |      6 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  46  |      6 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  47  |      6 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  48  |      2 |  vssd1 |        | vccd1/vccd1/vccd1 | 00100000000 -> USER_STD_INPUT_NOPULL 
+  49  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  50  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  51  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  52  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  53  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  54  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  55  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  56  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  57  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  58  |        |      2 |        | vssd1/vssd1/vssd1 | 11000000010 -> USER_STD_OUTPUT 
+  59  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  60  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  61  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+  62  |        |  vssd1 |        | vccd1/vccd1/vccd1 | 00000000010 -> USER_STD_ANALOG 1 warnings/errors
+
+*** Detected the following warnings and/or errors: ***
+GPIO  0: Warning: missing analog connection to analog gpio
+GPIO  1: Warning: missing analog connection to analog gpio
+GPIO  2: Warning: missing analog connection to analog gpio
+GPIO  3: Warning: missing analog connection to analog gpio
+GPIO  4: Warning: missing analog connection to analog gpio
+GPIO  5: Warning: missing analog connection to analog gpio
+GPIO  6: Warning: missing analog connection to analog gpio
+GPIO  7: Warning: missing analog connection to analog gpio
+GPIO  8: Warning: missing analog connection to analog gpio
+GPIO  9: Warning: missing analog connection to analog gpio
+GPIO 10: Warning: missing analog connection to analog gpio
+GPIO 11: Warning: missing analog connection to analog gpio
+GPIO 12: Warning: missing analog connection to analog gpio
+GPIO 13: Warning: missing analog connection to analog gpio
+GPIO 14: Warning: missing analog connection to analog gpio
+GPIO 15: Warning: missing analog connection to analog gpio
+GPIO 16: Warning: missing analog connection to analog gpio
+GPIO 17: Warning: missing analog connection to analog gpio
+GPIO 18: Warning: missing analog connection to analog gpio
+GPIO 19: Warning: missing analog connection to analog gpio
+GPIO 20: Warning: missing analog connection to analog gpio
+GPIO 21: Warning: missing analog connection to analog gpio
+GPIO 22: Warning: missing analog connection to analog gpio
+GPIO 23: Warning: missing analog connection to analog gpio
+GPIO 24: Warning: missing analog connection to analog gpio
+GPIO 25: Warning: missing analog connection to analog gpio
+GPIO 26: Warning: missing analog connection to analog gpio
+GPIO 27: Warning: missing analog connection to analog gpio
+GPIO 28: Warning: missing analog connection to analog gpio
+GPIO 29: Warning: missing analog connection to analog gpio
+GPIO 30: Warning: missing analog connection to analog gpio
+GPIO 31: Warning: missing analog connection to analog gpio
+GPIO 32: Warning: missing analog connection to analog gpio
+GPIO 33: Warning: missing analog connection to analog gpio
+GPIO 34: Warning: missing analog connection to analog gpio
+GPIO 35: Warning: missing analog connection to analog gpio
+GPIO 59: Warning: missing analog connection to analog gpio
+GPIO 60: Warning: missing analog connection to analog gpio
+GPIO 61: Warning: missing analog connection to analog gpio
+GPIO 62: Warning: missing analog connection to analog gpio

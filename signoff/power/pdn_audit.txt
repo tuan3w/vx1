@@ -1,0 +1,6 @@
+PASS  straps: 296 checked, 0 problem(s)
+PASS  stacks: 312 checked, 0 problem(s)
+PASS  ties: 126 checked, 0 problem(s)
+PASS  clock cells: 30 checked, 0 problem(s)
+PASS  pad feeds: 3 checked, 0 problem(s)
+PASS  ring name: 1 checked, 0 problem(s)

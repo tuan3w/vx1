@@ -1,0 +1,11 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# editor / OS
+.DS_Store
+*.swp
+# python
+__pycache__/
+*.pyc
+sim/work/

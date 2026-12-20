@@ -1,0 +1,25 @@
+2026-12-20 02:55:06 [INFO] Extracting compressed files in: WORK_DIR/proj
+2026-12-20 02:55:06 [INFO] make uncompress produced 1 gds/*.gds file(s): double_wide_openframe_project_wrapper.gds (make exit 0)
+2026-12-20 02:55:06 [INFO] Project type: double_wide
+2026-12-20 02:55:06 [INFO] GDS hash (double_wide_openframe_project_wrapper): bb24aa791d7dc4a58a4b660b32ce42265e484b7f
+2026-12-20 02:55:06 [INFO] Tools: KLayout v0.30.14 | Magic v8.3.465
+2026-12-20 02:55:06 [INFO] PDK: SKY130A unknown
+2026-12-20 02:55:06 [INFO] Running 12 checks: [topcell_check, xor, klayout_feol, klayout_beol, klayout_offgrid, klayout_met_min_ca_density, klayout_pin_label_purposes_overlapping_drawing, klayout_zeroarea, spike_check, illegal_cellname_check, openram_sram_check, rom_image_check]
+2026-12-20 02:55:08 [INFO] Single top cell 'double_wide_openframe_project_wrapper' found
+2026-12-20 03:03:42 [INFO] Total XOR differences: 0
+2026-12-20 03:03:42 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/sky130A_mr.drc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_feol_check.xml -rd thr=48 -rd feol=true
+2026-12-20 03:11:20 [INFO] No DRC violations found
+2026-12-20 03:11:20 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/sky130A_mr.drc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_beol_check.xml -rd thr=48 -rd beol=true
+2026-12-20 03:38:23 [INFO] No DRC violations found
+2026-12-20 03:38:23 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/sky130A_mr.drc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_offgrid_check.xml -rd thr=48 -rd offgrid=true
+2026-12-20 03:41:04 [INFO] No DRC violations found
+2026-12-20 03:41:04 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/met_min_ca_density.lydrc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_met_min_ca_density_check.xml -rd thr=48
+2026-12-20 03:42:22 [INFO] No DRC violations found
+2026-12-20 03:42:22 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/pin_label_purposes_overlapping_drawing.rb.drc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_pin_label_purposes_overlapping_drawing_check.xml -rd thr=48 -rd top_cell_name=double_wide_openframe_project_wrapper
+2026-12-20 03:42:45 [INFO] No DRC violations found
+2026-12-20 03:42:45 [INFO] Running: klayout -b -r CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/zeroarea.rb.drc -rd input=WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds -rd topcell=double_wide_openframe_project_wrapper -rd report=WORK_DIR/pcheck/outputs/reports/klayout_zeroarea_check.xml -rd thr=48 -rd cleaned_output=WORK_DIR/pcheck/outputs/double_wide_openframe_project_wrapper_no_zero_areas.gds
+2026-12-20 03:42:53 [INFO] No DRC violations found
+2026-12-20 03:42:53 [INFO] Running: bash CF_PRECHECK_DIR/src/cf_precheck/drc_scripts/gdsArea0 -V -m WORK_DIR/pcheck/outputs/reports/spike_check.xml WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds
+2026-12-20 03:43:04 [INFO] No spikes found
+2026-12-20 03:43:30 [INFO] No OpenRAM SRAM cells found
+2026-12-20 03:43:32 [INFO] Every programmable ROM instance has its image

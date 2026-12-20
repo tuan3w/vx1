@@ -1,0 +1,21 @@
+2026-12-20 02:55:06 [INFO] Extracting compressed files in: WORK_DIR/proj
+2026-12-20 02:55:06 [INFO] make uncompress produced 1 gds/*.gds file(s): double_wide_openframe_project_wrapper.gds (make exit 0)
+2026-12-20 02:55:06 [INFO] Project type: double_wide
+2026-12-20 02:55:06 [INFO] GDS hash (double_wide_openframe_project_wrapper): bb24aa791d7dc4a58a4b660b32ce42265e484b7f
+2026-12-20 02:55:06 [INFO] Tools: KLayout v0.30.14 | Magic v8.3.465
+2026-12-20 02:55:06 [INFO] PDK: SKY130A unknown
+2026-12-20 02:55:06 [INFO] Running 1 checks: [lvs]
+2026-12-20 02:55:06 [INFO] Loading LVS environment from WORK_DIR/proj/lvs/double_wide_openframe_project_wrapper/lvs_config.json
+2026-12-20 02:55:06 [INFO] Loading LVS environment from CF_PRECHECK_DIR/src/cf_precheck/be_checks/tech/sky130A/lvs_config.base.json
+2026-12-20 02:55:06 [INFO] EXTRACT_FLATGLOB: *sky130_fd_pr__*[A-Z]* 
+2026-12-20 02:55:06 [INFO] EXTRACT_ABSTRACT: *__fill_* *__fakediode_* *__tapvpwrvgnd_* sa_array
+2026-12-20 02:55:06 [INFO] EXTRACT_CREATE_SUBCUT: 
+2026-12-20 02:55:06 [INFO] LVS_FLATTEN: *dw_vccd1_connection* *dw_vssd1_connection*
+2026-12-20 02:55:06 [INFO] LVS_NOFLATTEN: 
+2026-12-20 02:55:06 [INFO] LVS_IGNORE: 
+2026-12-20 02:55:06 [INFO] LVS_SPICE_FILES: PDK_ROOT_DIR/sky130A/libs.ref/sky130_fd_sc_hd/spice/*.spice 
+2026-12-20 02:55:06 [INFO] LVS_VERILOG_FILES: WORK_DIR/proj/verilog/gl/sa_array_stub.v WORK_DIR/proj/verilog/gl/sa_wrap_west.v WORK_DIR/proj/verilog/gl/sa_wrap_north.v WORK_DIR/proj/verilog/gl/sa_wrap_south.v WORK_DIR/proj/verilog/gl/dw_vccd1_connection.v WORK_DIR/proj/verilog/gl/dw_vssd1_connection.v WORK_DIR/proj/verilog/gl/double_wide_openframe_project_wrapper.v
+2026-12-20 02:55:06 [INFO] LAYOUT_FILE: WORK_DIR/proj/gds/double_wide_openframe_project_wrapper.gds
+2026-12-20 02:55:06 [INFO] Running: run_be_checks --nooeb
+2026-12-20 02:55:06 [INFO] LVS output directory: WORK_DIR/lvs_pc
+2026-12-20 03:14:37 [WARNING] ERC check failed (stat=4), see WORK_DIR/lvs_pc/logs/LVS_check.log

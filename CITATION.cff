@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this layout or its evidence, cite it as below."
+title: "47 x 76 int8 systolic array for sky130 (vx1)"
+type: software
+authors:
+  - alias: tuan3w
+repository-code: "https://github.com/tuan3w/vx1"
+license: Apache-2.0
+abstract: "GDSII layout, gate-level netlists, ChipFoundry cf-precheck reports and a Python model for an int8 systolic array with 3,572 multiply-accumulate units on the SkyWater sky130 process, sized for the Double-Wide OpenFrame. No chip has been made from it."
+keywords:
+  - sky130
+  - systolic array
+  - AI accelerator
+  - matrix multiplication
+  - int8
+  - GDSII
+  - ChipFoundry
+  - open-source silicon

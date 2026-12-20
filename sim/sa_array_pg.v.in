@@ -1,0 +1,10 @@
+// The array of the assembled netlist: the top instantiates `sa_array` with power pins and the flat 376 / 608 / 1824-bit buses of the macro LEF.
+// Behind it, the behavioural array (tools/scale/sa_array.v, module renamed sa_array_core by gls_chip.sh). ACLK_DLY models the array clock insertion
+// delay that the behavioural array does not have (default 0: array and wings see the same edge up to the clock-tree cells in front of them).
+module sa_array #(parameter ACLK_DLY = `ACLK_DLY_NS) (VDD, VSS, clk, rst_n, clear, drain, act_west, w_north, psum_south);
+  inout VDD; inout VSS;
+  input clk, rst_n, clear, drain;
+  input [375:0] act_west; input [607:0] w_north; output [1823:0] psum_south;
+  wire clk_d; assign #(ACLK_DLY) clk_d = clk;
+  sa_array_core #(.R(47), .C(76)) core (.clk(clk_d), .rst_n(rst_n), .clear(clear), .drain(drain), .act_west(act_west), .w_north(w_north), .psum_south(psum_south));
+endmodule
