@@ -2,8 +2,6 @@
 
 Connect 1.8 V power, a clock, reset, 13 input pins and 10 output pins. Send the command stream described below. Compare the bytes on `dout` with the expected values. The test ladder B0 to B9 runs from a short-circuit check to a full 47 x 76 matrix product.
 
-**Read this first.** The layout has a hold violation in the weight-load path ([SUBMISSION.md](../SUBMISSION.md), limit 1). The command streams in `bring-up-vectors.json` use the plain protocol, so on silicon rungs B4 to B8 may fail, mostly in weight columns 64 to 75. After B3, run the same products in the hold-safe order (see [Hold-safe streams](#hold-safe-streams)). The plain streams remain useful to confirm the defect.
-
 Nothing in this package has been measured on silicon. The cycle counts, the expected bytes and the fault signatures come from RTL simulation of the die, recorded in `bring-up-vectors.json`. The gate-level netlists give the same bytes for them in simulation without delays (see `../SUBMISSION.md`). Pad current, VDDIO level, leakage and the maximum GPIO toggle rate are unknown.
 
 ## What you need
@@ -46,7 +44,7 @@ Pad configuration, from `signoff/oeb/cvc.oeb.report` (63 pads analysed, 0 errors
 
 ## Command protocol
 
-**Change `cmd_valid`, `cmd` and `din` on the falling clock edge, with a clock of 25 MHz or less.** They must be stable from 3.5 ns before to 11.0 ns after each rising edge ([CHIP.md](../CHIP.md#signal-timing)). Sample `dout`, `dout_valid` and `busy` on the rising edge.
+**Change `cmd_valid`, `cmd` and `din` on the falling clock edge, with a clock of 20 MHz or less.** The chip needs them stable from 3.8 ns before to 19.8 ns after each rising edge in the slowest corner analysed ([CHIP.md](../CHIP.md#signal-timing)). Sample `dout`, `dout_valid` and `busy` on the rising edge.
 
 On each rising `clk` edge where `cmd_valid` is 1, the chip samples `cmd[2:0]` and `din[7:0]` as one command. The chip ignores commands while `busy` is high. A command cycle takes 1 clock.
 
@@ -74,16 +72,14 @@ Rules to follow:
 
 Compute C = A x B for A = [[1, 2], [3, -4]] and B = [[5, 6], [7, 8]]. The result is C = [[19, 22], [-13, -14]]. Place the product in the bottom-left corner: A in rows 45 and 46, B in columns 0 and 1, k = 0 and 1.
 
-This example uses the hold-safe order. Activation bytes are one step late against weight bytes, behind a zero byte.
-
 1. Reset, wait 125 clocks. Send CLEAR.
-2. PTR_RST. For each of the 76 weight lanes send 31 LOAD_W bytes and then one LOAD_A with byte `00`. Lane 0 carries `05 07` then 29 zeros. Lane 1 carries `06 08` then 29 zeros. Lanes 2 to 75 carry zeros.
-3. PTR_RST. Send 1,504 LOAD_A commands (47 lanes x 32 bytes). Lane 45 carries `00 01 02` then 29 zeros. Lane 46 carries `00 03 FC` then 29 zeros. Lanes 0 to 44 carry zeros.
+2. PTR_RST. Send 1,504 LOAD_A commands (47 lanes x 32 bytes). Lane 45 carries `01 02` then 30 zeros. Lane 46 carries `03 FC` then 30 zeros. Lanes 0 to 44 carry zeros.
+3. PTR_RST. Send 2,432 LOAD_W commands (76 lanes x 32 bytes). Lane 0 carries `05 07` then 30 zeros. Lane 1 carries `06 08` then 30 zeros. Lanes 2 to 75 carry zeros.
 4. RUN. Wait for `busy` to fall (157 clocks).
 5. READ. The chip returns 228 bytes for row 46. The first six are `F3 FF FF F2 FF FF`: -13 and -14. The other 222 bytes are `00`.
 6. Wait for `busy`, then READ again. The first six bytes are `13 00 00 16 00 00`: 19 and 22.
 
-It is 3,939 commands from the first PTR_RST to RUN, plus CLEAR and 2 READs.
+This sequence, run through the model `vx1.Chip` in `host/vx1.py`, gives the bytes above for the first two READs. It is 3,939 commands from the first PTR_RST to RUN, plus CLEAR and 2 READs.
 
 ## Getting the full command stream
 
@@ -97,18 +93,7 @@ doc = json.load(open("bringup/bring-up-vectors.json"))
 ops = replay_vectors.stim_ops(doc)
 ```
 
-### Hold-safe streams
-
-For silicon, take the operands of a test and let the driver make the commands. Subclass `vx1.Chip` and record each `cmd(op, din)` call (`replay_vectors._Rec` does this), then call `matmul(A, B)`:
-
-```python
-chip = replay_vectors._Rec()          # 47 x 76 x 32
-C = chip.matmul(A, B)                 # hold-safe by default; C equals A @ B
-commands = chip.log                   # (cmd, din) pairs, for your host
-expected_dout = bytes(chip.outs)      # what the die should send
-```
-
-Send CLEAR first. Wait for `busy` to fall after each RUN and READ. The first stream also loads zeros into every lane, which the model needs and the die does not mind. The driver splits long reductions before the accumulators wrap, so test 8 gives 8,388,608 per element this way, not the wrapped value.
+For any other matrix product, subclass `vx1.Chip` and record each `cmd(op, din)` call (`replay_vectors._Rec` does this), then call `matmul(A, B)`. The recorded `log` is the command stream. `python3 host/replay_vectors.py` checks that the model reproduces every recorded output byte.
 
 You still need a host program that turns these triples into pin levels at your clock rate and captures `dout`.
 
@@ -127,13 +112,13 @@ Run the rungs in order. Do not continue past a failing rung. Log the supply curr
 | B6 | Id 5 `gemm_16x16x16`, 16 READs. | 3,648 bytes match. |
 | B7 | Id 6 `gemm_47x76x32`, random int8 over the full range, 47 READs. | All 3,572 elements match. The sha256 of the 10,716 bytes equals `dout_sha256` of test 6. |
 | B8 | Id 7 `gemm_47x76x64` (2 chunks, no CLEAR between) and id 8 `acc_wrap` (16 chunks of -128 x -128). | Id 7 matches. Every element of id 8 is -8,388,608, which is the 24-bit wrap. |
-| B9 | Repeat B7 at 1, 2, 5, 10 and 25 MHz. Log the supply current and the supply droop at the pad at each step. | The first failing frequency. Go above 25 MHz only after the current and droop are measured and the limits below are understood. |
+| B9 | Repeat B7 at 1, 2, 5, 10 and 20 MHz. Log the supply current and the supply droop at the pad at each step. | The first failing frequency. Go above 20 MHz only after the current and droop are measured, the input timing is met and the limits below are understood. |
 
 Compare as follows: decode each 3 bytes as little-endian signed 24-bit and compare with `expected_C[read][column]`. Report every mismatching (array row, column, got, want). The per-test `dout_sha256` gives a quick pass or fail. The element list localises a fault.
 
 ## Power and clock limits
 
-Start at 1 MHz and do not go above 25 MHz until current and supply droop are measured. The supply limit is in `SUBMISSION.md`, "Known limits", item 3. The timing defect and the input timing are items 1 and 2. A lower clock does not remove the hold violation of item 1. All come from extraction and modelling, not from silicon. No frequency is known to work.
+Start at 1 MHz and do not go above 20 MHz until current and supply droop are measured. The supply limit is in `SUBMISSION.md`, "Known limits", item 1. The timing limits are in items 2 and 3, and the input timing is in [CHIP.md](../CHIP.md#signal-timing). All come from extraction and modelling, not from silicon. No frequency is known to work.
 
 ## Fault signatures
 
@@ -158,6 +143,6 @@ The chip has no scan chain, BIST, JTAG or debug register. The only observable is
 3. Reset: the netlist connects `resetb_l` directly to `rst_n` of the three macros. The frame's own reset conditioning and power-on sequencing relative to `clk` are not in this package.
 4. Pad timing: the maximum GPIO toggle rate, and the delays of the pad cells and the board on top of the timing in [CHIP.md](../CHIP.md#signal-timing).
 5. Current: the clock-stopped (leakage) current and the clock-running current at 1 MHz. No pad cell or bond-wire current rating is given.
-6. Which paths fail on silicon: the violation of SUBMISSION.md limit 1 is a typical-corner analysis. The fast and slow corners were not analysed.
+6. Delayed gate-level agreement: the bring-up stimulus has been run on the netlists without delays only.
 7. Power-up state: the lane registers hold unknown values after power-up. CLEAR plus a full lane load defines them in simulation. No silicon shows that the 125-clock flush after reset clears the array.
 8. Yield: the package has no defect model, so how many failing PEs to expect is unknown.

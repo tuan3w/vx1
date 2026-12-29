@@ -5,10 +5,10 @@
 
 The die has no weight memory: every operand of every matmul crosses the 8-bit command port, one byte per cycle, and the array holds
 only the current tile. Most cycles go to sending operand bytes (LOAD); the array could do 3,572 MACs per cycle but is mostly idle.
-`vx1.matmul_cost` counts the commands the driver issues (hold-safe loading, the default) and applies the busy cycles of RUN and READ.
-It assumes a chip that is already reset and primed (start-up of 4,063 cycles is not counted) and nmax = 16 chunks of 31 steps per
-accumulation group, the worst case for full-range int8 data. For smaller values the driver can use more chunks, so these estimates
-can be a little high. The 'one decoded token' rows are estimates from that count for models that are far too big to simulate here.
+`vx1.matmul_cost` counts the commands the driver issues and applies the busy cycles of RUN and READ. It assumes a chip that is already
+reset and primed (start-up of 4,063 cycles is not counted) and nmax = 15 chunks per accumulation group, the worst case for full-range
+int8 data. For data with |a|,|b| <= 127 the driver can use 16 chunks, so these estimates can be a little high. The 'one decoded token'
+rows are estimates from that count for models that are far too big to simulate here.
 
 Columns: load % is the share of cycles spent shifting operand bytes in through the port. MAC/cyc is out of the 3,572 (47 x 76) cells.
 Weights are re-sent for every token because there is no weight memory on the die. The first two rows are fixed. The third row uses the

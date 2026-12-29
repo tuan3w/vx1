@@ -55,6 +55,14 @@ class Verifier(unittest.TestCase):
         self.edit("signoff/precheck/klayout_beol_check.xml", lambda s: s.replace("</items>", "<item><category>x</category></item></items>"))
         self.assertEqual(status(self.t, "precheck")[0], vp.FAIL)
 
+    def test_an_error_or_unknown_warning_in_the_log_fails_precheck(self):
+        for extra in ("x [ERROR] LVS failed", "x [WARNING] something new"):
+            path = "signoff/precheck/precheck.log"
+            original = (self.t / path).read_text()
+            self.edit(path, lambda s: s + extra + "\n")
+            self.assertEqual(status(self.t, "precheck")[0], vp.FAIL, extra)
+            (self.t / path).write_text(original)
+
     def test_a_missing_clean_drc_line_fails_precheck(self):
         self.edit("signoff/precheck/precheck.log", lambda s: s.replace("No DRC violations found", "xx", 1))
         self.assertEqual(status(self.t, "precheck")[0], vp.FAIL)

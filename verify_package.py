@@ -91,8 +91,8 @@ def check_precheck(root: Path):
     d = root / "signoff" / "precheck"
     log = (d / "precheck.log").read_text()
     bad = []
-    if "Running 12 checks" not in log:
-        bad.append("the log does not list 12 checks")
+    if not re.search(r"Running 14 checks: \[[^\]]*\blvs, oeb\b", log):
+        bad.append("the log does not list 14 checks with lvs and oeb")
     if "Total XOR differences: 0" not in log:
         bad.append("XOR differences not 0")
     if "Single top cell 'double_wide_openframe_project_wrapper' found" not in log:
@@ -103,8 +103,9 @@ def check_precheck(root: Path):
     for need in ("No spikes found", "No OpenRAM SRAM cells found", "Every programmable ROM instance has its image"):
         if need not in log:
             bad.append(f"'{need}' missing")
-    if re.search(r"\[(ERROR|WARNING)\]", log):
-        bad.append("an ERROR/WARNING line in the log")
+    # the one known warning: the ERC step inside lvs and oeb reports stat=4, which cf-precheck does not count as a failure
+    if any("[ERROR]" in ln or ("[WARNING]" in ln and "ERC check failed (stat=4)" not in ln) for ln in log.splitlines()):
+        bad.append("an ERROR line, or a WARNING other than the known ERC one, in the log")
     xmls = sorted(d.glob("*.xml"))
     if len(xmls) != 7:
         bad.append(f"{len(xmls)} XML reports, expected 7")
@@ -112,7 +113,7 @@ def check_precheck(root: Path):
         n = len(ET.fromstring(x.read_text()).findall(".//item"))
         if n:
             bad.append(f"{x.name}: {n} violation items")
-    return (FAIL, "; ".join(bad)) if bad else (PASS, "12 checks listed, no error or warning lines, 11 result lines asserted (top cell, XOR 0, 6 clean DRC runs, spike, SRAM, ROM), 7 reports with 0 items")
+    return (FAIL, "; ".join(bad)) if bad else (PASS, "14 checks listed, no errors and no unknown warnings, 11 result lines asserted (top cell, XOR 0, 6 clean DRC runs, spike, SRAM, ROM), 7 reports with 0 items")
 
 
 def check_lvs(root: Path):

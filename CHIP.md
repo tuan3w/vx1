@@ -10,9 +10,7 @@ Given an int8 matrix A (up to 47 rows) and an int8 matrix B (up to 76 columns), 
 
 The grid is a systolic array. Row i of the grid receives row i of A, column j receives column j of B, and the unit at position (i, j) accumulates the products that make up C[i][j]. Each unit keeps its own result (output-stationary), so reading the answer means shifting the 47 rows out one at a time.
 
-Operands do not sit on the chip. There are 123 lanes (47 for A, 76 for B), each a shift register that holds K = 32 bytes. A longer reduction is split into chunks. The chunks are loaded and run in turn, and the results add up in the accumulators.
-
-**This die must be loaded in the hold-safe way**, which gives chunks of 31 steps, not 32: see [Loading this die](#loading-this-die).
+Operands do not sit on the chip. There are 123 lanes (47 for A, 76 for B), each a shift register that holds K = 32 bytes. A longer reduction is split into chunks of 32. The chunks are loaded and run in turn, and the results add up in the accumulators.
 
 ```
 host --8-bit command + data, 1 byte per clock--> 23 pins --> 123 lanes --> 47 x 76 grid of MAC units
@@ -73,38 +71,29 @@ After reset the chip is busy for 125 clocks. Every RUN needs all 123 lanes loade
 
 The load pointer counts lanes in 8 bits. Loads past the last lane are ignored until the pointer wraps at 256, so send PTR_RST before each stream. Hold reset low for at least 3 clocks.
 
-## Loading this die
+## Signal timing
 
-The layout has a hold violation between the lane pointer in the north macro and its copies next to the weight lanes (see [SUBMISSION.md](SUBMISSION.md), limit 1). A LOAD_W that moves the pointer to the next lane (the 32nd byte of a lane) may put its byte in the wrong lane. The pointer also moves on LOAD_A, and no weight lane is written then, so:
+From timing analysis at three corners with margins ([signoff/timing/flat_sta.txt](signoff/timing/flat_sta.txt)), measured against the clock at `gpio_in[48]`. Pad cells and the board are not included.
 
-1. PTR_RST. For each weight lane: 31 LOAD_W bytes, B[0][j] to B[30][j], then one LOAD_A with any byte.
-2. PTR_RST. For each activation lane: one zero byte, then A[i][0] to A[i][30].
-3. RUN.
+| corner | `cmd_valid`, `cmd`, `din`, reset: stable around a rising edge | `dout`, `dout_valid`, `busy`: change after it |
+|---|---|---|
+| typical | 3.4 ns before to 10.9 ns after | 7.8 to 12.9 ns |
+| slow | 3.5 ns before to 19.8 ns after | 14.8 to 23.0 ns |
+| fast | 3.8 ns before to 7.7 ns after | 5.4 to 9.2 ns |
 
-Each weight lane then holds its previous first byte followed by 31 new bytes. The zero in front of every activation lane makes that first byte irrelevant. Activations go second because step 1 writes into activation lanes. `host/vx1.py` does this by default.
+The side macros are clocked late, so the inputs need a long hold time. A host that changes its outputs on the rising edge fails at any clock frequency. Change them on the falling edge with a clock of 20 MHz or less (25 MHz leaves 0.2 ns in the slow corner), and sample the chip's outputs on the rising edge.
 
 ## Speed
 
-The array could do 3,572 MAC per clock, but data enters at one byte per clock. Producing one 47 x 76 tile of C with inner dimension 1,024, for data over the full int8 range, takes 171,835 clocks: 133,892 to load, 5,372 to run and 32,571 to read. It is read three times, because more than 16 chunks of worst-case data could overflow 24 bits. That is 21.3 MAC per clock, 0.60 % of the peak.
+The array could do 3,572 MAC per clock, but data enters at one byte per clock. Producing one 47 x 76 tile of C with inner dimension 1,024, for data over the full int8 range, takes 163,643 clocks: 126,016 to load operands, 5,056 to run and 32,571 to read. It is read three times, because more than 15 chunks of worst-case data could overflow 24 bits. That is 22.4 MAC per clock, 0.63 % of the peak.
 
 | clock | peak | sustained at inner dimension 1,024 |
 |---|---|---|
-| 50 MHz | 178.6 GMAC/s | 1.06 GMAC/s |
-| 25 MHz | 89.3 GMAC/s | 0.53 GMAC/s |
-| 6.6 MHz | 23.6 GMAC/s | 0.14 GMAC/s |
+| 50 MHz | 178.6 GMAC/s | 1.12 GMAC/s |
+| 25 MHz | 89.3 GMAC/s | 0.56 GMAC/s |
+| 6.6 MHz | 23.6 GMAC/s | 0.15 GMAC/s |
 
-These are arithmetic from the cycle counts, not measurements. 50 MHz is above what the inputs allow (see below). The power wiring limits the real clock to about 6.6 to 25 MHz (see [SUBMISSION.md](SUBMISSION.md), limit 3), so 0.14 GMAC/s is the realistic figure for typical data.
-
-## Signal timing
-
-From timing analysis at the typical corner with margins, measured against the clock at `gpio_in[48]`. Pad cells and the board are not included.
-
-| signals | timing around a rising clock edge |
-|---|---|
-| `cmd_valid`, `cmd`, `din`, reset | stable from 3.5 ns before to 11.0 ns after |
-| `dout`, `dout_valid`, `busy` | change between 8.2 and 12.3 ns after |
-
-A host that changes its outputs on the rising edge fails at any clock frequency. Change them on the falling edge, with a clock of 25 MHz or less, and sample the chip's outputs on the rising edge.
+These are arithmetic from the cycle counts, not measurements. 50 MHz is more than the inputs allow (see below). The power wiring limits the real clock to about 6.6 to 25 MHz (see [SUBMISSION.md](SUBMISSION.md), limit 1), so 0.15 GMAC/s is the realistic figure for typical data.
 
 ## Possible uses
 
@@ -115,7 +104,6 @@ A host that changes its outputs on the rising edge fails at any clock frequency.
 
 ## Limits
 
-- Timing. The layout has a hold violation that the host must work around, and hold on other paths is closed only without the analysis margins ([SUBMISSION.md](SUBMISSION.md), limit 1).
-- Speed. At 6.6 to 25 MHz the sustained rate is 0.14 to 0.53 GMAC/s, far below any current GPU.
+- Speed. At 6.6 to 25 MHz the sustained rate is 0.15 to 0.56 GMAC/s, far below any current GPU.
 - Size. The original project concept was a 7,520-cell array on a 55 mm2 die with a RISC-V core. No shuttle slot holds it, so this is the 3,572-cell array that fits the Double-Wide slot. The repository name `vx1` is that project's codename.
 - Status. No chip has been made. ChipFoundry documents a Double-Wide submission flow (see SUBMISSION.md, The shuttle). No submission has been made.

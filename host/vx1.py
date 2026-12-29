@@ -8,10 +8,6 @@ design's RTL simulation (90,933 entries: 90,923 command cycles plus 10 reset and
 `Chip.matmul(A, B)` splits an int8 matrix product into commands and returns the exact integer result. `matmul_cost()` predicts
 the cycle count of those commands without simulating them.
 
-Both default to `hold_safe=True`. The die as drawn has a hold violation on the load pointer of the weight lanes (../SUBMISSION.md,
-"Known limits"): the command that moves the pointer to the next lane must not be a LOAD_W. A hold-safe load sends K - 1 weight
-bytes and one LOAD_A per lane, so a chunk carries K - 1 steps. `hold_safe=False` is the plain protocol of the RTL.
-
 Needs Python 3.8+ and numpy.
 """
 from __future__ import annotations
@@ -130,16 +126,12 @@ class Chip:
         for _ in range(self.C * self.K):
             self.cmd(LOAD_W, 0)
 
-    def matmul(self, A, B, hold_safe: bool = True):
+    def matmul(self, A, B):
         """Exact integer A @ B for int8-range matrices, executed as commands on this chip. Returns an int64 array.
 
         A and B must be 2-D integer arrays with values in -128..127. Assumes an idle chip: every RUN since the last matmul
         has been drained by READs. This method never sends CLEAR and loads only the lanes it needs, so pending state from
         raw commands changes the result. Call `reset()` or send CLEAR first in that case.
-
-        With `hold_safe` (the default, for the die as drawn) the weights are loaded first, each lane as K - 1 LOAD_W bytes and
-        one LOAD_A that moves the pointer, and every activation lane starts with a zero byte, so step t multiplies A byte t - 1
-        by B byte t - 1.
         """
         A, B = np.asarray(A), np.asarray(B)
         for name, X in (("A", A), ("B", B)):
@@ -156,11 +148,9 @@ class Chip:
         M, Kd = A.shape
         N = B.shape[1]
         R, C, K = self.R, self.C, self.K
-        lead = int(hold_safe)                                     # zero bytes in front of every activation lane
-        depth = K - lead                                          # reduction steps per chunk
-        nmax = max_chunks(A, B, depth)
+        nmax = max_chunks(A, B, K)
         out = np.zeros((M, N), dtype=np.int64)
-        nchunk = -(-Kd // depth)
+        nchunk = -(-Kd // K)
         for m0 in range(0, M, R):
             rows = min(R, M - m0)
             for n0 in range(0, N, C):
@@ -169,20 +159,20 @@ class Chip:
                     g = min(nmax, nchunk - g0)
                     bottom = bottom_aligned(rows, g, R, K, C)
                     for c in range(g0, g0 + g):
-                        k0 = c * depth
-                        n = min(depth, Kd - k0)
+                        k0 = c * K
                         a = np.zeros((R, K), dtype=np.int64)
                         s = R - rows if bottom else 0
-                        a[s:s + rows, lead:lead + n] = A[m0:m0 + rows, k0:k0 + n]
-                        b = np.zeros((cols, depth), dtype=np.int64)
-                        b[:, :n] = B[k0:k0 + n, n0:n0 + cols].T
-                        lanes = a if bottom else a[:rows]
-                        if hold_safe:                             # weights first: their pointer moves write into activation lanes
-                            self._load(LOAD_W, b, LOAD_A)
-                            self._load(LOAD_A, lanes)
-                        else:
-                            self._load(LOAD_A, lanes)
-                            self._load(LOAD_W, b)
+                        a[s:s + rows, :min(K, Kd - k0)] = A[m0:m0 + rows, k0:k0 + K]
+                        b = np.zeros((cols, K), dtype=np.int64)
+                        b[:, :min(K, Kd - k0)] = B[k0:k0 + K, n0:n0 + cols].T
+                        self.cmd(PTR_RST)
+                        for i in range(R if bottom else rows):
+                            for v in a[i]:
+                                self.cmd(LOAD_A, int(v))
+                        self.cmd(PTR_RST)
+                        for j in range(cols):
+                            for v in b[j]:
+                                self.cmd(LOAD_W, int(v))
                         self.cmd(RUN)
                     # drain: READ k returns array row R-1-k, which holds the activation row that was fed to that lane
                     for k in range(rows if bottom else R):
@@ -192,15 +182,6 @@ class Chip:
                         if 0 <= i < rows:
                             out[m0 + i, n0:n0 + cols] += unpack24(got)[:cols]
         return out
-
-    def _load(self, op: int, lanes, step_op: int | None = None):
-        """PTR_RST, then each row of `lanes` with `op`. `step_op` adds one zero byte per lane with that command (it moves the pointer)."""
-        self.cmd(PTR_RST)
-        for row in lanes:
-            for v in row:
-                self.cmd(op, int(v))
-            if step_op is not None:
-                self.cmd(step_op, 0)
 
 
 def unpack24(data) -> np.ndarray:
@@ -232,20 +213,16 @@ def bottom_aligned(rows: int, chunks: int, R: int, K: int, C: int) -> bool:
     return bottom <= top
 
 
-def matmul_cost(M: int, Kd: int, N: int, R: int = 47, C: int = 76, K: int = 32, nmax: int | None = None,
-                hold_safe: bool = True) -> dict:
+def matmul_cost(M: int, Kd: int, N: int, R: int = 47, C: int = 76, K: int = 32, nmax: int = 15) -> dict:
     """Commands and cycles of `Chip.matmul` for an M x Kd by Kd x N product, computed without simulating.
 
     The count starts after reset() and prime(): it leaves out the reset flush (R + C + 2 cycles) and the lane priming
     (R*K + C*K + 2 cycles) that a fresh chip spends before its first matmul. It equals the simulated count when `nmax` equals
-    `max_chunks(A, B, depth)` for the operands, where depth is K - 1 with `hold_safe` and K without. The default nmax is the
-    worst case for the full int8 range (16 hold-safe chunks, 15 plain, at K=32), so it can over-estimate for smaller values.
+    `max_chunks(A, B, K)` for the operands. The default nmax=15 is the worst case for K=32 and the full int8 range, so it can
+    over-estimate for data with smaller values (|a|,|b| <= 127 allows 16 chunks).
     """
     cmds = {n: 0 for n in OPNAME}
-    depth = K - int(hold_safe)
-    if nmax is None:
-        nmax = (ACC_LIMIT - 1) // (128 * 128 * depth)
-    nchunk = -(-Kd // depth)
+    nchunk = -(-Kd // K)
     for rows, rmult in _tiles(M, R):
         for cols, cmult in _tiles(N, C):
             mult = rmult * cmult
@@ -253,8 +230,8 @@ def matmul_cost(M: int, Kd: int, N: int, R: int = 47, C: int = 76, K: int = 32, 
                 g = min(nmax, nchunk - g0)
                 bottom = bottom_aligned(rows, g, R, K, C)
                 cmds["PTR_RST"] += mult * 2 * g
-                cmds["LOAD_A"] += mult * g * ((R if bottom else rows) * K + (cols if hold_safe else 0))
-                cmds["LOAD_W"] += mult * g * cols * depth
+                cmds["LOAD_A"] += mult * g * (R if bottom else rows) * K
+                cmds["LOAD_W"] += mult * g * cols * K
                 cmds["RUN"] += mult * g
                 cmds["READ"] += mult * (rows if bottom else R)
     cycles = sum(cmds.values()) + cmds["RUN"] * (K + R + C + 2) + cmds["READ"] * (3 * C + 2)

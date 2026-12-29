@@ -1,0 +1,44 @@
+
+╭────────────────────────────────── Precheck ──────────────────────────────────╮
+│ CF Precheck v1.4.0                                                           │
+│ Project: proj (double_wide, sky130A)                                         │
+│ Checks:  14                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+  [ 1/14] Top Cell .......................................... PASS  (2.0s)
+  [ 2/14] XOR ............................................... PASS  (347.3s)
+  [ 3/14] Klayout FEOL ...................................... PASS  (534.1s)
+  [ 4/14] Klayout BEOL ...................................... PASS  (1745.9s)
+  [ 5/14] Klayout Offgrid ................................... PASS  (169.6s)
+  [ 6/14] Klayout Metal Density ............................. PASS  (79.8s)
+  [ 7/14] Klayout Pin Label ................................. PASS  (22.6s)
+  [ 8/14] Klayout ZeroArea .................................. PASS  (7.8s)
+  [ 9/14] Spike Check ....................................... PASS  (12.2s)
+  [10/14] Illegal Cellname .................................. PASS  (24.3s)
+  [11/14] OpenRAM SRAM ...................................... PASS  (1.7s)
+  [12/14] LVS ............................................... PASS  (1696.8s)
+  [13/14] OEB ............................................... PASS  (10.5s)
+  [14/14] ROM Image ......................................... PASS  (1.7s)
+
+                Precheck Summary                 
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃ Check                 ┃  Status  ┃   Duration ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━┩
+│ Top Cell              │   PASS   │       2.0s │
+│ XOR                   │   PASS   │     347.3s │
+│ Klayout FEOL          │   PASS   │     534.1s │
+│ Klayout BEOL          │   PASS   │    1745.9s │
+│ Klayout Offgrid       │   PASS   │     169.6s │
+│ Klayout Metal Density │   PASS   │      79.8s │
+│ Klayout Pin Label     │   PASS   │      22.6s │
+│ Klayout ZeroArea      │   PASS   │       7.8s │
+│ Spike Check           │   PASS   │      12.2s │
+│ Illegal Cellname      │   PASS   │      24.3s │
+│ OpenRAM SRAM          │   PASS   │       1.7s │
+│ LVS                   │   PASS   │    1696.8s │
+│ OEB                   │   PASS   │      10.5s │
+│ ROM Image             │   PASS   │       1.7s │
+│ Magic DRC             │   SKIP   │          - │
+└───────────────────────┴──────────┴────────────┘
+Results saved to WORK_DIR/proj/.cf/project.json
+Full log at WORK_DIR/proj/precheck_results

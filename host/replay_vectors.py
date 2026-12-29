@@ -15,9 +15,9 @@ the 90,923 command cycles through `vx1.Chip`, and checks:
 Exit 0 only if all three hold for all eight tests. Prints the number of entries, commands and bytes compared.
 
 It also replays `bringup/driver-crosscheck.json`: the command streams that the host driver (`Chip.matmul`) produces, which include
-zero-lane skipping, top and bottom row alignment, partial tiles and accumulation groups, in both the hold-safe form the driver
-uses by default and the plain form. They were simulated in the same RTL at a small size (5 x 6 x 4). For each case the driver is re-run here, its stimulus must hash to the recorded one, and the model's dout
-bytes must hash to what the RTL emitted. The driver streams are counted apart from the 90,923.
+zero-lane skipping, top and bottom row alignment, partial tiles and accumulation groups. They were simulated in the same RTL at a
+small size (5 x 6 x 4). For each case the driver is re-run here, its stimulus must hash to the recorded one, and the model's dout
+bytes must hash to what the RTL emitted. The driver streams hold 3,182 commands in total and are counted apart from the 90,923.
 """
 from __future__ import annotations
 
@@ -131,7 +131,7 @@ def replay_driver(doc):
     for case in doc["cases"]:
         chip = _Rec(R, C, K)
         A, B = np.array(case["A"], dtype=np.int64), np.array(case["B"], dtype=np.int64)
-        got = chip.matmul(A, B, hold_safe=case.get("hold_safe", False))
+        got = chip.matmul(A, B)
         ops = [(MARK, 0, 0), (RELEASE, 0, 0)] + [(CMD_WAIT if op in (vx1.RUN, vx1.READ, vx1.CLEAR) else CMD, op, din & 255)
                                                          for op, din in chip.log]
         stim = _stim_text(ops)
