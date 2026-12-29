@@ -1,6 +1,6 @@
 # Open-source 47 x 76 int8 systolic array (TPU-style matrix multiplier) for SkyWater sky130
 
-> 3,572 int8 multiply-accumulate units in a 47 x 76 array, as a GDSII layout for SkyWater sky130. It passes ChipFoundry's 12 precheck checks, LVS and OEB, and the assembled netlist passes a gate-level simulation. It is about 56 times the size of the largest open sky130 systolic array found taped out (8 x 8). No chip has been made, and in the model power limits the clock to about 6.6 to 25 MHz.
+> 3,572 int8 multiply-accumulate units in a 47 x 76 array, as a GDSII layout for SkyWater sky130. It passes ChipFoundry's 12 precheck checks, LVS and OEB, and the assembled netlist passes a gate-level simulation without real delays. **It has a known timing defect**: a hold violation on the path that loads weight columns, which the Python driver avoids by sending 31 bytes per lane instead of 32 ([SUBMISSION.md](SUBMISSION.md), limit 1). It is about 56 times the size of the largest open sky130 systolic array found taped out (8 x 8). No chip has been made, and in the model power limits the clock to about 6.6 to 25 MHz.
 
 ## Contents
 
@@ -57,10 +57,12 @@ The repository name `vx1` is the project's codename.
 
 No chip has been made from this layout.
 
-ChipFoundry's automatic acceptance test passes: 12 layout checks, a check that the layout matches the circuit (LVS), and a check that unused pads are disabled (OEB). Two design limits remain:
+ChipFoundry's automatic acceptance test passes: 12 layout checks, a check that the layout matches the circuit (LVS), and a check that unused pads are disabled (OEB). None of these checks timing. Known limits:
 
+- Hold violation. Timing analysis with the gates of the side macros included (2026-12-29) finds the weight lane pointer arriving too early at some weight lanes: at the typical corner, columns 64 to 75. A slower clock does not help. The driver in `host/` never moves that pointer with a weight byte, which avoids the failing path. Other paths pass at nominal delays but not with the analysis margins, and the fast and slow corners were not analysed. Fixing the layout needs the north macro to be hardened again and every check run again. That has not been done.
+- Inputs. The command and data pins must be stable from 3.5 ns before to 11 ns after each rising clock edge. Drive them on the falling edge, at 25 MHz or less.
 - Power. The array is fed through the east supply pad pair and, for VDD, three west pads. Extracted IR drop limits the clock to about 6.6 to 25 MHz.
-- Clock. A 30-cell clock tree delays the side macros against the array. Timing analysis of the extracted layout shows at least 0.4 ns of hold margin on every path and a smallest setup period of 17.9 ns. The side macros' timing models ignore signal slew, and no silicon has been timed.
+- Clock. A 30-cell clock tree delays the side macros against the array. Setup passes at 25 ns with 6.9 ns to spare (typical corner). Earlier versions of this page said every path had at least 0.4 ns of hold margin: that analysis did not time paths inside the side macros or from the input pads. No silicon has been timed.
 
 [SUBMISSION.md](SUBMISSION.md) has the numbers and lists what was not checked. ChipFoundry's knowledge base describes a Double-Wide submission flow (`cf push` of the wrapper GDS). No submission has been made, and its pages do not say which shuttle takes Double-Wide designs.
 
@@ -85,8 +87,8 @@ The chip stores no weights. The host sends every operand through the 8-bit port 
 
 | model | cycles per token | @ 6.6 MHz | @ 25 MHz |
 |---|---|---|---|
-| tiny transformer (d=32, 1 layer) | 30,662 | under 0.01 s | under 0.01 s |
-| GPT-2 small (d=768, 12 layers, context 128) | 183,778,008 | 27.9 s | 7.35 s |
+| tiny transformer (d=32, 1 layer) | 48,134 | under 0.01 s | under 0.01 s |
+| GPT-2 small (d=768, 12 layers, context 128) | 190,559,864 | 28.9 s | 7.62 s |
 
 GPT-2 small takes about 2.2 cycles per non-embedding parameter. At 25 MHz a 10-million-parameter model gives about one token per second. 6.6 MHz and 25 MHz are the model's power-limited clock for random and static data. Nothing has run on silicon.
 

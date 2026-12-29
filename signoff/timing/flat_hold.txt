@@ -1,0 +1,189 @@
+Flat timing analysis of the whole chip, side macros included. OpenSTA 2.6.0, typical corner (tt, 25 C, 1.80 V).
+
+Why this exists: signoff up to 2026-12 timed the top level with one liberty model per side macro. Such a model has no paths from flip-flop to
+flip-flop inside the macro, and each macro had been hardened with all its clock pins at the same arrival time. The chip's clock tree drives those
+pins up to about 3 ns apart. This run reads the gates of the side macros instead, so those paths are timed.
+
+Inputs: the netlists in verilog/gl/, the array netlist, extracted parasitics of the top level, the array and the three side macros (OpenRCX), 25 ns
+clock, clock uncertainty 0.25 ns, derates 0.95 early / 1.05 late ("margins"), or none of the two ("nominal"). The parasitic files, the array netlist
+and the timing models are not in this repository, so the run cannot be repeated from the repository alone.
+
+Result: hold is violated. Hold does not depend on the clock period.
+  endpoints failing hold with margins: 728      nominal: 14
+  All 14 nominal failures are in sa_wrap_north, from the controller's lane pointer (ctl.lane, clock pin clk[0]) to the per-segment copies of it
+  (lanes.lane_s) that select the weight lane being loaded. Columns 64 to 75 have copies that fail on bits which toggle in normal use.
+  host/vx1.py works around this by never moving the lane pointer with a LOAD_W.
+  With margins, further paths fail: lane pointer copies down to column 16, the run window bit between some weight segments, one load strobe, some
+  weight shift register bits, and array outputs into sa_wrap_south. The workaround covers the lane pointer only.
+
+Inputs at the pads, ns, relative to the clock at gpio_in[48] (they had no input delay in the earlier runs, so they were not timed):
+  INPUT margins earliest_change_after_edge 10.951 latest_change_after_previous_edge_at_25ns 21.552
+  INPUT nominal earliest_change_after_edge 10.142 latest_change_after_previous_edge_at_25ns 22.549
+  outputs gpio_out[49..58] change between 8.2 and 12.3 after a rising edge (pad cells and board not included)
+
+Worst slack by (launching block -> capturing block), with margins:
+  RESULT setup_wns 6.8728 setup_tns 0.0000 hold_wns -1.0200 hold_tns -208.6364
+  RESULT setup_viol_endpoints 0 hold_viol_endpoints 728
+  RESULT setup_wns 6.8728 hold_wns -1.0200
+  CLASS max u_south->u_south 21.5904 viol 0
+  CLASS max u_array->u_south 21.1868 viol 0
+  CLASS max u_west->u_west 19.8302 viol 0
+  CLASS max u_north->u_north 19.7421 viol 0
+  CLASS max u_array->u_array 13.8946 viol 0
+  CLASS max u_north->u_array 9.4966 viol 0
+  CLASS max u_west->u_array 9.4374 viol 0
+  CLASS max u_south->pad 6.8728 viol 0
+  CLASS min u_west->u_array 1.9906 viol 0
+  CLASS min u_north->u_array 1.7924 viol 0
+  CLASS min u_array->u_array 0.3950 viol 0
+  CLASS min u_south->u_south 0.1393 viol 0
+  CLASS min u_west->u_west 0.0255 viol 0
+  CLASS min u_array->u_south -0.7150 viol 652
+  CLASS min u_north->u_north -1.0200 viol 76
+  CLASS min u_south->pad 12.5598 viol 0
+
+Worst path of each failing group, with margins:
+
+Startpoint: u_array/pe_46_71 (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_south/_2117_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock source latency
+   0.000    0.000 ^ gpio_in[48] (in)
+   0.216    0.216 ^ X_ck_r/X (sky130_fd_sc_hd__clkbuf_16)
+   0.386    0.602 ^ X_ck_at1/X (sky130_fd_sc_hd__clkbuf_8)
+   0.518    1.120 ^ X_ck_at2/X (sky130_fd_sc_hd__clkbuf_8)
+   0.896    2.016 ^ X_ck_ab/X (sky130_fd_sc_hd__clkbuf_4)
+   0.538    2.555 ^ u_north/f_clk_b/X (sky130_fd_sc_hd__buf_12)
+   0.392    2.946 ^ u_north/output622/X (sky130_fd_sc_hd__buf_1)
+   0.224    3.171 ^ u_array/clkbuf_0_clk/X (sky130_fd_sc_hd__clkbuf_16)
+   0.206    3.377 ^ u_array/clkbuf_1_1_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.233    3.610 ^ u_array/clkbuf_1_1_1_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.236    3.846 ^ u_array/clkbuf_1_1_2_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.217    4.063 ^ u_array/clkbuf_2_2_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.247    4.310 ^ u_array/clkbuf_2_2_1_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.399    4.709 ^ u_array/clkbuf_2_2_2_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.215    4.924 ^ u_array/clkbuf_3_5_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.183    5.107 ^ u_array/clkbuf_4_10_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.309    5.416 ^ u_array/clkbuf_4_10_1_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.275    5.691 ^ u_array/clkbuf_5_21_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.234    5.925 ^ u_array/clkbuf_7_85_0_clk/X (sky130_fd_sc_hd__clkbuf_8)
+   0.392    6.317 ^ u_array/clkbuf_8_170__f_clk/X (sky130_fd_sc_hd__clkbuf_16)
+   0.023    6.340 ^ u_array/pe_46_71/clk (sa_pe)
+   0.786    7.126 ^ u_array/pe_46_71/psum[23] (sa_pe)
+   0.076    7.202 ^ u_array/output4539/X (sky130_fd_sc_hd__buf_1)
+   0.512    7.714 ^ u_south/hold4426/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.168    7.882 ^ u_south/input1728/X (sky130_fd_sc_hd__buf_1)
+   0.155    8.037 ^ u_south/_1470_/X (sky130_fd_sc_hd__mux2_1)
+   0.000    8.037 ^ u_south/_2117_/D (sky130_fd_sc_hd__edfxtp_1)
+            8.037   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock source latency
+   0.000    0.000 ^ gpio_in[48] (in)
+   0.339    0.339 ^ X_ck_r/X (sky130_fd_sc_hd__clkbuf_16)
+   0.776    1.114 ^ X_ck_d1/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    1.752 ^ X_ck_d2/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    2.388 ^ X_ck_d3/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    3.025 ^ X_ck_d4/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    3.661 ^ X_ck_d5/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    4.298 ^ X_ck_d6/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.636    4.934 ^ X_ck_d7/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.630    5.564 ^ X_ck_d8/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.662    6.226 ^ X_ck_d9/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.285    6.511 ^ X_ck_bx/X (sky130_fd_sc_hd__clkbuf_16)
+   0.445    6.956 ^ X_ck_s1/X (sky130_fd_sc_hd__clkbuf_16)
+   0.953    7.909 ^ X_ck_s2/X (sky130_fd_sc_hd__clkbuf_16)
+   0.392    8.302 ^ u_south/clkbuf_0_clk_8_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.235    8.536 ^ u_south/clkbuf_2_2_0_clk_8_/X (sky130_fd_sc_hd__clkbuf_8)
+   0.189    8.725 ^ u_south/clkbuf_4_10__f_clk_8_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.003    8.728 ^ u_south/_2117_/CLK (sky130_fd_sc_hd__edfxtp_1)
+   0.250    8.978   clock uncertainty
+  -0.122    8.856   clock reconvergence pessimism
+  -0.104    8.752   library hold time
+            8.752   data required time
+-----------------------------------------------------------
+            8.752   data required time
+           -8.037   data arrival time
+-----------------------------------------------------------
+           -0.715   slack (VIOLATED)
+
+Startpoint: u_north/_09087_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: u_north/_14693_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: min
+
+   Delay     Time   Description
+-----------------------------------------------------------
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock source latency
+   0.000    0.000 ^ gpio_in[48] (in)
+   0.216    0.216 ^ X_ck_r/X (sky130_fd_sc_hd__clkbuf_16)
+   0.702    0.918 ^ X_ck_d1/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.577    1.495 ^ X_ck_d2/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.576    2.071 ^ X_ck_d3/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.576    2.647 ^ X_ck_d4/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.576    3.222 ^ X_ck_d5/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.576    3.798 ^ X_ck_d6/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.576    4.374 ^ X_ck_d7/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.570    4.944 ^ X_ck_d8/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.599    5.543 ^ X_ck_d9/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.258    5.801 ^ X_ck_bx/X (sky130_fd_sc_hd__clkbuf_16)
+   0.419    6.220 ^ X_ck_nt1/X (sky130_fd_sc_hd__clkbuf_16)
+   0.396    6.616 ^ X_ck_nt2/X (sky130_fd_sc_hd__clkbuf_16)
+   0.299    6.914 ^ X_ck_nt3/X (sky130_fd_sc_hd__clkbuf_16)
+   0.502    7.417 ^ X_ck_nt4/X (sky130_fd_sc_hd__clkbuf_16)
+   0.370    7.787 ^ X_ck_n1/X (sky130_fd_sc_hd__clkbuf_16)
+   0.278    8.065 ^ u_north/clkbuf_0_clk_0_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.206    8.272 ^ u_north/clkbuf_2_2_0_clk_0_/X (sky130_fd_sc_hd__clkbuf_8)
+   0.225    8.496 ^ u_north/clkbuf_4_10__f_clk_0_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.174    8.670 ^ u_north/clkbuf_leaf_164_clk_0_/X (sky130_fd_sc_hd__clkbuf_8)
+   0.000    8.670 ^ u_north/_09087_/CLK (sky130_fd_sc_hd__dfxtp_1)
+   0.308    8.978 v u_north/_09087_/Q (sky130_fd_sc_hd__dfxtp_1)
+   0.180    9.159 v u_north/wire941/X (sky130_fd_sc_hd__buf_12)
+   0.243    9.402 v u_north/wire940/X (sky130_fd_sc_hd__buf_12)
+   0.200    9.603 v u_north/wire939/X (sky130_fd_sc_hd__buf_12)
+   0.180    9.782 v u_north/_14693_/D (sky130_fd_sc_hd__dfxtp_1)
+            9.782   data arrival time
+
+   0.000    0.000   clock clk (rise edge)
+   0.000    0.000   clock source latency
+   0.000    0.000 ^ gpio_in[48] (in)
+   0.339    0.339 ^ X_ck_r/X (sky130_fd_sc_hd__clkbuf_16)
+   0.776    1.114 ^ X_ck_d1/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    1.752 ^ X_ck_d2/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    2.388 ^ X_ck_d3/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    3.025 ^ X_ck_d4/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    3.661 ^ X_ck_d5/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.637    4.298 ^ X_ck_d6/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.636    4.934 ^ X_ck_d7/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.630    5.564 ^ X_ck_d8/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.662    6.226 ^ X_ck_d9/X (sky130_fd_sc_hd__dlygate4sd3_1)
+   0.285    6.511 ^ X_ck_bx/X (sky130_fd_sc_hd__clkbuf_16)
+   0.463    6.974 ^ X_ck_nt1/X (sky130_fd_sc_hd__clkbuf_16)
+   0.438    7.411 ^ X_ck_nt2/X (sky130_fd_sc_hd__clkbuf_16)
+   0.330    7.742 ^ X_ck_nt3/X (sky130_fd_sc_hd__clkbuf_16)
+   0.555    8.297 ^ X_ck_nt4/X (sky130_fd_sc_hd__clkbuf_16)
+   0.409    8.706 ^ X_ck_n1/X (sky130_fd_sc_hd__clkbuf_16)
+   0.567    9.273 ^ X_ck_n2/X (sky130_fd_sc_hd__clkbuf_16)
+   0.484    9.757 ^ X_ck_n3/X (sky130_fd_sc_hd__clkbuf_16)
+   0.438   10.195 ^ X_ck_n4/X (sky130_fd_sc_hd__clkbuf_16)
+   0.368   10.563 ^ X_ck_n5/X (sky130_fd_sc_hd__clkbuf_16)
+   0.266   10.830 ^ u_north/clkbuf_0_clk_9_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.197   11.027 ^ u_north/clkbuf_2_2_0_clk_9_/X (sky130_fd_sc_hd__clkbuf_8)
+   0.321   11.348 ^ u_north/clkbuf_3_4__f_clk_9_/X (sky130_fd_sc_hd__clkbuf_16)
+   0.298   11.646 ^ u_north/clkbuf_leaf_89_clk_9_/X (sky130_fd_sc_hd__clkbuf_8)
+   0.002   11.649 ^ u_north/_14693_/CLK (sky130_fd_sc_hd__dfxtp_1)
+   0.250   11.899   clock uncertainty
+  -0.919   10.979   clock reconvergence pessimism
+  -0.177   10.802   library hold time
+           10.802   data required time
+-----------------------------------------------------------
+           10.802   data required time
+           -9.782   data arrival time
+-----------------------------------------------------------
+           -1.020   slack (VIOLATED)

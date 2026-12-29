@@ -127,6 +127,47 @@ class Protocol(unittest.TestCase):
         self.assertEqual((c.cycles, c.counts), before)
 
 
+    def test_the_lane_pointer_wraps_like_the_register_on_the_die(self):
+        c = self.chip()                                      # R + C = 7 lanes: the die's pointer is 4 bits
+        c.cmd(vx1.PTR_RST)
+        for _ in range(16 * 2):                              # 16 lanes of zeros bring the pointer back to lane 0
+            c.cmd(vx1.LOAD_A, 0)
+        c.cmd(vx1.LOAD_A, 5)
+        c.cmd(vx1.LOAD_A, 6)
+        self.assertEqual(c.act[0], [5, 6])
+
+
+class RacyChip(vx1.Chip):
+    """The die's hold violation: a LOAD_W that moves the lane pointer may put its byte in another weight lane. Here it always
+    goes to the lane before, which shifts a lane that is already loaded and leaves its own lane one byte short."""
+
+    def cmd(self, op, din=0):
+        if op == vx1.LOAD_W and self.kstep == self.K - 1 and 0 < self.lane < self.C:
+            self.lane -= 1
+            out = super().cmd(op, din)
+            self.lane += 1
+            return out
+        return super().cmd(op, din)
+
+
+class HoldSafe(unittest.TestCase):
+    def operands(self):
+        rng = np.random.default_rng(4)
+        return rnd(rng, 7, 21), rnd(rng, 21, 13)
+
+    def test_the_default_driver_is_exact_on_a_die_with_the_hold_violation(self):
+        A, B = self.operands()
+        np.testing.assert_array_equal(RacyChip(5, 6, 4).matmul(A, B), A @ B)
+
+    def test_the_plain_protocol_is_wrong_on_that_die(self):
+        A, B = self.operands()
+        self.assertFalse(np.array_equal(RacyChip(5, 6, 4).matmul(A, B, hold_safe=False), A @ B))
+
+    def test_the_plain_protocol_is_exact_on_the_rtl_model(self):
+        A, B = self.operands()
+        np.testing.assert_array_equal(vx1.Chip(5, 6, 4).matmul(A, B, hold_safe=False), A @ B)
+
+
 class Driver(unittest.TestCase):
     def test_matmul_is_exact_on_many_shapes(self):
         rng = np.random.default_rng(1)
@@ -182,15 +223,18 @@ class Cost(unittest.TestCase):
         for (R, C, K), shapes in (((5, 6, 4), [(3, 8, 4), (3, 40, 4), (1, 12, 1), (7, 9, 13), (5, 4, 6), (2, 3, 2)]),
                                   ((47, 76, 32), [(1, 768, 100), (8, 16, 8), (47, 64, 76), (100, 64, 48), (3, 32, 10)])):
             for m, k, n in shapes:
-                c = vx1.Chip(R, C, K)
-                c.prime()
-                base = dict(c.counts), c.cycles
                 A, B = rnd(rng, m, k), rnd(rng, k, n)
-                c.matmul(A, B)
-                pred = vx1.matmul_cost(m, k, n, R, C, K, nmax=vx1.max_chunks(A, B, K))
-                self.assertEqual(c.cycles - base[1], pred["cycles"], (R, C, K, m, k, n))
-                self.assertEqual({o: c.counts[o] - base[0][o] for o in c.counts}, pred["commands"], (R, C, K, m, k, n))
-                seen.add(vx1.bottom_aligned(min(m, R), -(-k // K), R, K, C))
+                for safe in (True, False):
+                    c = vx1.Chip(R, C, K)
+                    c.prime()
+                    base = dict(c.counts), c.cycles
+                    c.matmul(A, B, hold_safe=safe)
+                    depth = K - int(safe)
+                    pred = vx1.matmul_cost(m, k, n, R, C, K, nmax=vx1.max_chunks(A, B, depth), hold_safe=safe)
+                    case = (R, C, K, m, k, n, safe)
+                    self.assertEqual(c.cycles - base[1], pred["cycles"], case)
+                    self.assertEqual({o: c.counts[o] - base[0][o] for o in c.counts}, pred["commands"], case)
+                    seen.add(vx1.bottom_aligned(min(m, R), -(-k // depth), R, K, C))
         self.assertEqual(seen, {True, False}, "both alignment branches must be exercised")
 
 
@@ -210,7 +254,7 @@ class AgainstTheRTL(unittest.TestCase):
     def test_driver_streams_reproduce_the_rtl_output(self):
         r = rv.replay_driver(self.drv)
         self.assertEqual(r.problems, [])
-        self.assertEqual((r.commands, r.cases), (3182, 7))
+        self.assertEqual((r.commands, r.cases), (7101, 14))
 
     # ---- Mutants: each must make the replay fail ----------------------------------------------------------------------------
     def mutant(self, replay=None, **patch):

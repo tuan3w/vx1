@@ -9,3 +9,5 @@
 __pycache__/
 *.pyc
 sim/work/
+# unzipped layout
+gds/*.gds

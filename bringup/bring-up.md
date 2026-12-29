@@ -2,7 +2,9 @@
 
 Connect 1.8 V power, a clock, reset, 13 input pins and 10 output pins. Send the command stream described below. Compare the bytes on `dout` with the expected values. The test ladder B0 to B9 runs from a short-circuit check to a full 47 x 76 matrix product.
 
-Nothing in this package has been measured on silicon. The cycle counts, the expected bytes and the fault signatures come from RTL simulation of the die, recorded in `bring-up-vectors.json`. The gate-level netlists were not simulated with these vectors. One gate-level test was run, two random 47 x 76 tiles through the pads (see `../SUBMISSION.md`). Pad current, VDDIO level, leakage and the maximum GPIO toggle rate are unknown.
+**Read this first.** The layout has a hold violation in the weight-load path ([SUBMISSION.md](../SUBMISSION.md), limit 1). The command streams in `bring-up-vectors.json` use the plain protocol, so on silicon rungs B4 to B8 may fail, mostly in weight columns 64 to 75. After B3, run the same products in the hold-safe order (see [Hold-safe streams](#hold-safe-streams)). The plain streams remain useful to confirm the defect.
+
+Nothing in this package has been measured on silicon. The cycle counts, the expected bytes and the fault signatures come from RTL simulation of the die, recorded in `bring-up-vectors.json`. The gate-level netlists give the same bytes for them in simulation without delays (see `../SUBMISSION.md`). Pad current, VDDIO level, leakage and the maximum GPIO toggle rate are unknown.
 
 ## What you need
 
@@ -11,7 +13,7 @@ Nothing in this package has been measured on silicon. The cycle counts, the expe
 | Carrier | The die is bare. This package has no board, bond plan or pad-to-pin map. |
 | Power | 1.8 V on `vccd1` and `vssd1`, one pad each on the east edge. The three `vccd2` pads on the west edge are the same net as `vccd1` inside the user area: connect them to the same 1.8 V for the extra current, or leave them open, and never drive them to another voltage. The pads `vccd`, `vssd2` and `vssd` are not connected to the user area. Use a supply with a current limit and a current readout. |
 | Clock | One 1.8 V CMOS clock on `gpio_in[48]`, adjustable from 1 kHz up. |
-| Reset | The frame's `resetb_l` pad, active low. Hold it low for several clocks before release. The package does not state the minimum. |
+| Reset | The frame's `resetb_l` pad, active low. Hold it low for at least 3 clocks before release. Release it on a falling clock edge. |
 | Host | 13 outputs and 10 inputs at 1.8 V. It must drive the command signals and read `dout`. No hardware adapter is provided. |
 | Instruments | Logic analyser on `busy`, `dout_valid` and `dout` (the busy windows are the first sign of life). Oscilloscope for supply ripple and clock edges. |
 
@@ -44,6 +46,8 @@ Pad configuration, from `signoff/oeb/cvc.oeb.report` (63 pads analysed, 0 errors
 
 ## Command protocol
 
+**Change `cmd_valid`, `cmd` and `din` on the falling clock edge, with a clock of 25 MHz or less.** They must be stable from 3.5 ns before to 11.0 ns after each rising edge ([CHIP.md](../CHIP.md#signal-timing)). Sample `dout`, `dout_valid` and `busy` on the rising edge.
+
 On each rising `clk` edge where `cmd_valid` is 1, the chip samples `cmd[2:0]` and `din[7:0]` as one command. The chip ignores commands while `busy` is high. A command cycle takes 1 clock.
 
 | `cmd` | name | effect |
@@ -61,27 +65,29 @@ The array has 47 rows and 76 columns. Each of the 47 activation lanes (one per a
 Rules to follow:
 
 - **Load all 123 lanes before every RUN.** The lane registers are not reset, and a RUN consumes the lanes (they hold zeros afterwards). Pad unused lanes and unused k positions with zero bytes. One full load is 3,936 bytes.
-- After reset release the chip is busy for 125 clocks while it clears the array. Hold reset low for several clocks first; the minimum is not stated in this package.
+- After reset release the chip is busy for 125 clocks while it clears the array. Hold reset low for at least 3 clocks first.
 - LOAD_A bytes go to lane 0 first, k = 0 to 31, then lane 1, and so on. Send PTR_RST, then LOAD_W the same way, column 0 first.
 - READ returns array row 46 (the bottom row) first. Each READ moves every row down by one and feeds row 0 with zeros, so 47 READs drain a full tile. One READ is 228 bytes: 76 elements of 3 bytes, column 0 first, signed 24-bit little endian.
-- Busy windows (RTL simulation, full size): 125 clocks after reset, 157 after RUN, 230 after READ, 0 after CLEAR. The count starts at the clock after the command. `dout_valid` marks the valid `dout` bytes. The output delay of `dout` relative to `clk` at the pad is unknown (open question 4).
+- Busy windows (RTL simulation, full size): 125 clocks after reset, 157 after RUN, 230 after READ, 0 after CLEAR. The count starts at the clock after the command. `dout_valid` marks the valid `dout` bytes. The last byte of each READ appears on the first clock with `busy` low, so keep sampling until you have 228 bytes. The delay of the pad cells and the board is unknown (open question 4).
 
 ### Worked example
 
 Compute C = A x B for A = [[1, 2], [3, -4]] and B = [[5, 6], [7, 8]]. The result is C = [[19, 22], [-13, -14]]. Place the product in the bottom-left corner: A in rows 45 and 46, B in columns 0 and 1, k = 0 and 1.
 
+This example uses the hold-safe order. Activation bytes are one step late against weight bytes, behind a zero byte.
+
 1. Reset, wait 125 clocks. Send CLEAR.
-2. PTR_RST. Send 1,504 LOAD_A commands (47 lanes x 32 bytes). Lane 45 carries `01 02` then 30 zeros. Lane 46 carries `03 FC` then 30 zeros. Lanes 0 to 44 carry zeros.
-3. PTR_RST. Send 2,432 LOAD_W commands (76 lanes x 32 bytes). Lane 0 carries `05 07` then 30 zeros. Lane 1 carries `06 08` then 30 zeros. Lanes 2 to 75 carry zeros.
+2. PTR_RST. For each of the 76 weight lanes send 31 LOAD_W bytes and then one LOAD_A with byte `00`. Lane 0 carries `05 07` then 29 zeros. Lane 1 carries `06 08` then 29 zeros. Lanes 2 to 75 carry zeros.
+3. PTR_RST. Send 1,504 LOAD_A commands (47 lanes x 32 bytes). Lane 45 carries `00 01 02` then 29 zeros. Lane 46 carries `00 03 FC` then 29 zeros. Lanes 0 to 44 carry zeros.
 4. RUN. Wait for `busy` to fall (157 clocks).
 5. READ. The chip returns 228 bytes for row 46. The first six are `F3 FF FF F2 FF FF`: -13 and -14. The other 222 bytes are `00`.
 6. Wait for `busy`, then READ again. The first six bytes are `13 00 00 16 00 00`: 19 and 22.
 
-This sequence, run through the model `vx1.Chip` in `host/vx1.py`, gives the bytes above for the first two READs. It is 3,939 commands from the first PTR_RST to RUN, plus CLEAR and 2 READs.
+It is 3,939 commands from the first PTR_RST to RUN, plus CLEAR and 2 READs.
 
 ## Getting the full command stream
 
-`bring-up-vectors.json` holds the inputs and expected outputs of 8 tests. The recorded stimulus has 90,933 entries: 90,923 command cycles plus 10 reset and marker entries. `stim_ops(doc)` in `host/replay_vectors.py` rebuilds it as `(op, cmd, din)` triples. `op` 0 is one command cycle, `op` 1 is a command followed by a wait for `busy` to fall, `op` 2 is reset low (with `cmd` = t+1 it marks the start of test t) and `op` 3 is reset high.
+`bring-up-vectors.json` holds the inputs and expected outputs of 8 tests. The recorded stimulus has 90,933 entries: 90,923 command cycles plus 10 reset and marker entries. `stim_ops(doc)` in `host/replay_vectors.py` rebuilds it as `(op, cmd, din)` triples. `op` 0 is one command cycle and `op` 1 is a command followed by a wait for `busy` to fall. `op` 2 changes no pin: with `cmd` = t+1 it marks the start of test t. `op` 3 releases reset, and occurs once: keep reset low from power-on until then.
 
 ```python
 import json, sys
@@ -91,7 +97,18 @@ doc = json.load(open("bringup/bring-up-vectors.json"))
 ops = replay_vectors.stim_ops(doc)
 ```
 
-For any other matrix product, subclass `vx1.Chip` and record each `cmd(op, din)` call (`replay_vectors._Rec` does this), then call `matmul(A, B)`. The recorded `log` is the command stream. `python3 host/replay_vectors.py` checks that the model reproduces every recorded output byte.
+### Hold-safe streams
+
+For silicon, take the operands of a test and let the driver make the commands. Subclass `vx1.Chip` and record each `cmd(op, din)` call (`replay_vectors._Rec` does this), then call `matmul(A, B)`:
+
+```python
+chip = replay_vectors._Rec()          # 47 x 76 x 32
+C = chip.matmul(A, B)                 # hold-safe by default; C equals A @ B
+commands = chip.log                   # (cmd, din) pairs, for your host
+expected_dout = bytes(chip.outs)      # what the die should send
+```
+
+Send CLEAR first. Wait for `busy` to fall after each RUN and READ. The first stream also loads zeros into every lane, which the model needs and the die does not mind. The driver splits long reductions before the accumulators wrap, so test 8 gives 8,388,608 per element this way, not the wrapped value.
 
 You still need a host program that turns these triples into pin levels at your clock rate and captures `dout`.
 
@@ -116,7 +133,7 @@ Compare as follows: decode each 3 bytes as little-endian signed 24-bit and compa
 
 ## Power and clock limits
 
-Start at 1 MHz and do not go above 25 MHz until current and supply droop are measured. The supply limit is in `SUBMISSION.md`, "Known limits", item 1. The clock timing limit is in item 2. Both come from extraction and modelling, not from silicon. No frequency is known to work.
+Start at 1 MHz and do not go above 25 MHz until current and supply droop are measured. The supply limit is in `SUBMISSION.md`, "Known limits", item 3. The timing defect and the input timing are items 1 and 2. A lower clock does not remove the hold violation of item 1. All come from extraction and modelling, not from silicon. No frequency is known to work.
 
 ## Fault signatures
 
@@ -139,8 +156,8 @@ The chip has no scan chain, BIST, JTAG or debug register. The only observable is
 1. Carrier: the board, the bond map of the 23 pads, the reset pad and the supply pads, and who builds it.
 2. VDDIO level: 1.8 V or 3.3 V on the carrier. It sets the input threshold and output swing of every pad.
 3. Reset: the netlist connects `resetb_l` directly to `rst_n` of the three macros. The frame's own reset conditioning and power-on sequencing relative to `clk` are not in this package.
-4. Pad timing: the maximum GPIO toggle rate and the `dout` delay relative to `clk`. The host needs a capture-edge rule, and the vectors give cycle counts only.
+4. Pad timing: the maximum GPIO toggle rate, and the delays of the pad cells and the board on top of the timing in [CHIP.md](../CHIP.md#signal-timing).
 5. Current: the clock-stopped (leakage) current and the clock-running current at 1 MHz. No pad cell or bond-wire current rating is given.
-6. Gate-level agreement: the bring-up stimulus has not been run on the post-route netlists (not run).
+6. Which paths fail on silicon: the violation of SUBMISSION.md limit 1 is a typical-corner analysis. The fast and slow corners were not analysed.
 7. Power-up state: the lane registers hold unknown values after power-up. CLEAR plus a full lane load defines them in simulation. No silicon shows that the 125-clock flush after reset clears the array.
 8. Yield: the package has no defect model, so how many failing PEs to expect is unknown.
